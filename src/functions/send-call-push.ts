@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { isAbsolute, resolve } from "node:path";
 import { cert, getApps, initializeApp, type App } from "firebase-admin/app";
 import { getMessaging, type Messaging } from "firebase-admin/messaging";
+import { setRequestUser } from "../_shared/security/request_context.ts";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -87,6 +88,7 @@ async function authenticatedUserId(req: Request): Promise<string> {
   const user = (await response.json()) as JsonRecord;
   const id = String(user.id ?? user.sub ?? "").trim();
   if (!id) throw new Error("Authenticated user id is missing");
+  setRequestUser(id);
   return id;
 }
 

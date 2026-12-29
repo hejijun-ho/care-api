@@ -1,4 +1,5 @@
 import { parseEcpayDate } from "../_shared/ecpay_common.ts";
+import { setRequestUser } from "../_shared/security/request_context.ts";
 export type OrderRow = {
   id: string;
   user_id: string;
@@ -486,6 +487,8 @@ export async function requireUserId(req: Request, keys: SupabaseKeys): Promise<s
       const payload = (await response.json()) as Record<string, unknown>;
       const userId = String(payload.id ?? payload.sub ?? "").trim();
       if (userId) {
+        // 認出來的使用者寫進請求的紀錄 context：之後這個請求的每一行紀錄都帶 userId。
+        setRequestUser(userId);
         return userId;
       }
     } catch (_) {

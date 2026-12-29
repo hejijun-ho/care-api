@@ -20,7 +20,8 @@
     "test:vendor-subscriptions": "tsx --env-file=.env tests/api-test-runner.ts --tag vendor-subscription",
     "test:contracts": "tsx --env-file=.env tests/api-test-runner.ts --tag all-apis",
     "test:schema": "tsx --env-file=.env tests/api-test-runner.ts --tag schema",
-    "test:invoices": "tsx --env-file=.env tests/api-test-runner.ts --tag invoice"
+    "test:invoices": "tsx --env-file=.env tests/api-test-runner.ts --tag invoice",
+    "test:security": "tsx tests/security_test.ts"
   },
   "dependencies": {
     "firebase-admin": "^14.2.0",

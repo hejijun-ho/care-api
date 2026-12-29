@@ -9,6 +9,7 @@
 // 請求 body：{ "user_id": "<uuid>", "role"?: "client" | "caregiver" }（不給 role 就兩軌都停）。
 import { corsHeaders, handleCors } from "../_shared_care/cors.ts";
 import { careSelectOne, careUpdate, createDatabaseClient } from "../_shared_care/db.ts";
+import { internalCallerKind } from "../_shared_care/internal_auth.ts";
 import { normalizeRole, type CareEcpayOrderRow, type CareRole } from "../_shared_care/subscription.ts";
 import {
   generateCheckMacValue,
@@ -115,9 +116,15 @@ const handleRequest = async (req: Request): Promise<Response> => {
   try {
     const config: EcpayPaymentConfig = getEcpayPaymentConfig();
 
-    // 只接受帶 service_role key 的呼叫（管理端後端對後端）。
-    const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
-    if (!token || token !== config.supabaseServiceRoleKey) {
+    // 只接受管理端後端對後端的呼叫：x-care-internal-secret；
+    // 舊的 service_role key Bearer 暫時仍接受（見 _shared_care/internal_auth.ts）。
+    const callerKind = internalCallerKind(req, config.supabaseServiceRoleKey);
+    if (callerKind === "service-role-key") {
+      console.warn(
+        "[care-ecpay-admin-subscription-cancel] 呼叫端仍用 service_role key 當密碼，請改送 x-care-internal-secret",
+      );
+    }
+    if (!callerKind) {
       return json({ ok: false, error: "service role required" }, 401);
     }
 

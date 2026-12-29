@@ -1,5 +1,6 @@
 import { Buffer } from "node:buffer";
 import type { SupabaseKeys } from "../_shared_haiglobals/orders.ts";
+import { setRequestUser } from "../_shared/security/request_context.ts";
 
 // 照護媒合：改 Email／手機／密碼／姓名改由 care-api 經手。
 //
@@ -403,5 +404,6 @@ export async function requireCaller(
     const t = String(v ?? "").trim();
     return t ? t : null;
   };
+  setRequestUser(id);
   return { id, email: text(user.email), phone: text(user.phone), token };
 }

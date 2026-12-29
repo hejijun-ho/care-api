@@ -6,6 +6,7 @@
 // Supabase /auth/v1/user. Filter convention matches haiglobals: callers pass the
 // PostgREST operator in the value, e.g. { merchant_trade_no: "eq." + value }.
 import { getSupabaseServiceConfig } from "../_shared/env.ts";
+import { setRequestUser } from "../_shared/security/request_context.ts";
 
 export type SupabaseKeys = {
   supabaseUrl: string;
@@ -162,7 +163,11 @@ export async function requireUserId(req: Request, keys: SupabaseKeys): Promise<s
       if (!response.ok) continue;
       const payload = (await response.json()) as Record<string, unknown>;
       const userId = String(payload.id ?? payload.sub ?? "").trim();
-      if (userId) return userId;
+      if (userId) {
+        // 認出來的使用者寫進請求的紀錄 context：之後這個請求的每一行紀錄都帶 userId。
+        setRequestUser(userId);
+        return userId;
+      }
     } catch {
       // try next candidate
     }

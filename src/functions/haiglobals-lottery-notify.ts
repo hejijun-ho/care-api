@@ -1,3 +1,4 @@
+import { internalCallerKind } from "../_shared_care/internal_auth.ts";
 import { corsHeaders, handleCors } from "../_shared_haiglobals/cors.ts";
 import { createDatabaseClient, getSupabaseRuntimeConfig } from "../_shared_haiglobals/database.ts";
 import { selectOne, type QueryValue } from "../_shared_haiglobals/orders.ts";
@@ -32,10 +33,14 @@ const handleRequest = async (req: Request): Promise<Response> => {
 
   const config = getSupabaseRuntimeConfig();
 
-  // 內部驗證：只接受帶 service_role key 的呼叫。
-  const auth = req.headers.get("authorization") ?? "";
-  const token = auth.replace(/^Bearer\s+/i, "").trim();
-  if (!token || token !== config.supabaseServiceRoleKey) {
+  // 內部驗證：x-care-internal-secret；舊的 service_role key Bearer 暫時仍接受（見 _shared_care/internal_auth.ts）。
+  const callerKind = internalCallerKind(req, config.supabaseServiceRoleKey);
+  if (callerKind === "service-role-key") {
+    console.warn(
+      "[haiglobals-lottery-notify] 呼叫端仍用 service_role key 當密碼，請改送 x-care-internal-secret",
+    );
+  }
+  if (!callerKind) {
     return json({ success: false, error: "unauthorized" }, 401);
   }
 

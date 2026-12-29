@@ -4,6 +4,8 @@ import { createHash } from "node:crypto";
 import { cert, getApps, initializeApp, type App } from "firebase-admin/app";
 import { getMessaging, type Messaging } from "firebase-admin/messaging";
 import { translateTexts } from "./translate.ts";
+import { secretsEqual } from "../_shared/security/internal_access.ts";
+import { setRequestUser } from "../_shared/security/request_context.ts";
 
 // 一般推播（訊息／待處理事項／公告）。與 send-call-push 完全獨立、互不影響通話：
 //  - data.event = "notify"（通話是 "call_invite"/"call_cancel"，走 CallKit，不進這裡）
@@ -82,6 +84,7 @@ async function authenticatedUserId(token: string): Promise<string> {
   const user = (await response.json()) as JsonRecord;
   const id = String(user.id ?? user.sub ?? "").trim();
   if (!id) throw new Error("Authenticated user id is missing");
+  setRequestUser(id);
   return id;
 }
 
@@ -329,9 +332,9 @@ const handleRequest = async (req: Request): Promise<Response> => {
     // 特權：service_role key，或專用的 CRON 密鑰（給 pg_cron 排程推播用；最小權限，
     // 只能打這支端點、不能當 service_role 用）。
     const cronSecret = process.env.CRON_PUSH_SECRET?.trim() ?? "";
+    // 等時間比對（server-security-hardening-001）；secretsEqual 對空字串一律回 false。
     const privileged =
-      token === env("SUPABASE_SERVICE_ROLE_KEY") ||
-      (cronSecret.length > 0 && token === cronSecret);
+      secretsEqual(token, env("SUPABASE_SERVICE_ROLE_KEY")) || secretsEqual(token, cronSecret);
 
     const body = (await req.json()) as JsonRecord;
     const title = String(body.title ?? "").trim();
